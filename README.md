@@ -4,7 +4,7 @@ Campaign landing page for the Future Readiness initiative.
 
 **Live:** https://sushantm4c.github.io/future-readiness/
 
-Static HTML/CSS/JS. No build step, no dependencies, no framework. Open `index.html`
+Static HTML/CSS/JS. No build step, no dependencies, no framework.
 and it runs.
 
 ---
@@ -97,3 +97,33 @@ All asset paths are relative, so the folder works at any depth.
 ---
 
 Built for Mantra4Change · Inspire · Enable · Transform
+
+---
+
+## Update log — v2
+
+- Removed the "Section 01 / 02 / 03" labels; eyebrows now describe the content
+- Lightened the whole page: white and pale-blue bands throughout, navy kept for
+  the closing panel, footer and type
+- Added the five official domain icons (extracted from the campaign artwork) and
+  laid the domains out as alternating rows with dotted rules, matching the
+  existing collateral
+- Mantra4Change logo in the nav, plus a light version in the footer
+- Themes expanded from 12 to **35** — seven under each domain
+- **Game reworked** for 15–16 year olds: "What would you do?" — eight real
+  situations, each choice feeding five live domain meters, ending in a personal
+  readiness profile
+- **New quiz**: "How well do you know Future Readiness?" — eight questions on the
+  framework and the evidence, with explanations and a ranked result
+- "Pick a theme to reflect on" (12 buttons) replaced with "Pick a domain to
+  reflect on" (five cards)
+- Social links added as a dedicated band and in the footer
+
+### Editing the game and quiz
+
+Both live in `assets/js/data.js`:
+
+- `SCENARIOS` — each option's `gain` object awards points to domains. Negative
+  values are allowed for choices that cost something.
+- `QUIZ` — `answer` is the zero-based index of the correct option.
+- `QUIZ_RANKS` — score thresholds, checked highest first.

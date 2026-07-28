@@ -1,200 +1,175 @@
 /* ==========================================================================
-   Future Readiness — "Pack a future-ready backpack"
-   Sort 12 campaign themes into the 5 domains. Click-to-place and drag both work.
+   GAME — "What would you do?"
+   Eight scenarios. Each choice feeds the five domain meters.
    ========================================================================== */
 (function () {
   'use strict';
+  const { $, reduced, confetti } = window.FR;
 
-  const $  = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const sceneEl  = $('#scene');
+  const resultEl = $('#result');
+  const rowsEl   = $('#meterRows');
+  if (!sceneEl || !rowsEl) return;
 
-  const tray     = $('#chipTray');
-  const slotList = $('#slotList');
-  if (!tray || !slotList) return;
+  const KEYS = ['A', 'B', 'C', 'D'];
+  const MAXPER = 3;                       // best possible gain per domain per scenario
+  let idx = 0, answered = false;
+  let score = {};
 
-  const msgEl   = $('#gameMsg');
-  const fillEl  = $('#meterFill');
-  const countEl = $('#meterCount');
-  const winEl   = $('#winPanel');
-  const hintBtn = $('#hintBtn');
-  const resetBtn = $('#resetBtn');
-
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const byId = id => DOMAINS.find(d => d.id === id);
-
-  let selected = null;   // currently picked chip name
-  let placed   = 0;
-
-  const shuffle = arr => {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
-
-  function say(text, tone) {
-    msgEl.textContent = text;
-    msgEl.classList.remove('is-good', 'is-bad');
-    if (tone) msgEl.classList.add(tone);
+  function reset() {
+    idx = 0; answered = false;
+    score = {}; DOMAINS.forEach(d => score[d.id] = 0);
+    resultEl.classList.remove('is-on');
+    buildMeters();
+    render();
   }
 
-  /* ---------- Build the board ------------------------------------------- */
-  function build() {
-    placed = 0;
-    selected = null;
-    winEl.classList.remove('is-open');
-    updateMeter();
-    say('Start with any one. There are no penalties \u2014 a wrong guess just explains the domain.');
-
-    tray.innerHTML = shuffle(THEMES).map(t => `
-      <button class="chip" type="button" draggable="true"
-              data-theme="${t.name}" data-domain="${t.domain}"
-              aria-pressed="false"
-              aria-label="${t.name}. Choose a domain to place it in.">
-        <span aria-hidden="true">${t.icon}</span> ${t.name}
-      </button>`).join('');
-
-    slotList.innerHTML = DOMAINS.map(d => {
-      const total = THEMES.filter(t => t.domain === d.id).length;
-      return `
-        <div class="slot" data-domain="${d.id}" style="--c:${d.color}"
-             role="button" tabindex="0"
-             aria-label="${d.name}. ${d.blurb} Place the selected item here.">
-          <span class="dot"></span>
-          <span>
-            <span class="name">${d.name}</span>
-            <span class="desc">${d.blurb}</span>
-          </span>
-          <span class="tally">0/${total}</span>
-          <span class="placed"></span>
-        </div>`;
-    }).join('');
-
-    wire();
+  /* ---------- meters ---------- */
+  function buildMeters() {
+    rowsEl.innerHTML = DOMAINS.map(d => `
+      <div class="mrow" style="--c:${d.color}">
+        <div class="mrow-top">
+          <span class="mrow-name">${d.name}</span>
+          <span class="mrow-val" data-val="${d.id}">0</span>
+        </div>
+        <div class="mtrack"><i data-bar="${d.id}"></i></div>
+      </div>`).join('');
   }
 
-  /* ---------- Interaction ----------------------------------------------- */
-  function wire() {
-    $$('.chip', tray).forEach(chip => {
-      chip.addEventListener('click', () => pick(chip));
-      chip.addEventListener('dragstart', e => {
-        pick(chip, true);
-        chip.classList.add('is-dragging');
-        e.dataTransfer.setData('text/plain', chip.dataset.theme);
-        e.dataTransfer.effectAllowed = 'move';
-      });
-      chip.addEventListener('dragend', () => chip.classList.remove('is-dragging'));
-    });
-
-    $$('.slot', slotList).forEach(slot => {
-      slot.addEventListener('click', () => drop(slot));
-      slot.addEventListener('keydown', e => {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop(slot); }
-      });
-      slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('is-over'); });
-      slot.addEventListener('dragleave', () => slot.classList.remove('is-over'));
-      slot.addEventListener('drop', e => {
-        e.preventDefault();
-        slot.classList.remove('is-over');
-        const name = e.dataTransfer.getData('text/plain');
-        const chip = $(`.chip[data-theme="${CSS.escape(name)}"]`, tray);
-        if (chip) { pick(chip, true); drop(slot); }
-      });
+  function paintMeters() {
+    const cap = SCENARIOS.length * MAXPER;
+    DOMAINS.forEach(d => {
+      const v = Math.max(0, score[d.id]);
+      const bar = rowsEl.querySelector(`[data-bar="${d.id}"]`);
+      const val = rowsEl.querySelector(`[data-val="${d.id}"]`);
+      if (bar) bar.style.width = Math.min(100, (v / cap) * 100 * 2.2) + '%';
+      if (val) val.textContent = v;
     });
   }
 
-  function pick(chip, silent) {
-    $$('.chip', tray).forEach(c => c.setAttribute('aria-pressed', 'false'));
-    chip.setAttribute('aria-pressed', 'true');
-    selected = chip;
-    if (!silent) say(`"${chip.dataset.theme}" is in hand. Which domain does it belong to?`);
+  /* ---------- render a scenario ---------- */
+  function render() {
+    const s = SCENARIOS[idx];
+    answered = false;
+    sceneEl.innerHTML = `
+      <div class="scene-top">
+        <span class="scene-tag">${s.tag}</span>
+        <span class="scene-step">${idx + 1} of ${SCENARIOS.length}</span>
+      </div>
+      <p class="scene-q">${s.q}</p>
+      <div class="choices">
+        ${s.options.map((o, i) => `
+          <button class="choice" type="button" data-i="${i}">
+            <span class="key">${KEYS[i]}</span><span>${o.t}</span>
+          </button>`).join('')}
+      </div>
+      <div class="scene-fb" id="fb" aria-live="polite"></div>
+      <div class="scene-nav">
+        <span class="scene-bar"><i style="width:${(idx / SCENARIOS.length) * 100}%"></i></span>
+        <button class="btn btn--navy btn--sm" id="nextBtn" disabled>
+          ${idx === SCENARIOS.length - 1 ? 'See my profile' : 'Next situation'}
+        </button>
+      </div>`;
+
+    sceneEl.querySelectorAll('.choice').forEach(b =>
+      b.addEventListener('click', () => choose(parseInt(b.dataset.i, 10), b)));
+    $('#nextBtn').addEventListener('click', next);
+    paintMeters();
   }
 
-  function drop(slot) {
-    if (!selected) {
-      say('Pick something from the backpack first, then choose a domain.', 'is-bad');
-      return;
-    }
+  function choose(i, btn) {
+    if (answered) return;
+    answered = true;
 
-    const target = slot.dataset.domain;
-    const theme  = selected.dataset.theme;
-    const domain = byId(target);
+    const s = SCENARIOS[idx];
+    const o = s.options[i];
 
-    if (selected.dataset.domain === target) {
-      // correct
-      const box = $('.placed', slot);
-      const b = document.createElement('b');
-      b.textContent = theme;
-      box.appendChild(b);
+    Object.entries(o.gain).forEach(([k, v]) => { score[k] = (score[k] || 0) + v; });
 
-      selected.remove();
-      selected = null;
-      placed++;
+    sceneEl.querySelectorAll('.choice').forEach(b => {
+      b.disabled = true;
+      if (b !== btn) b.classList.add('is-dim');
+    });
+    btn.classList.add('is-picked');
 
-      const total = THEMES.filter(t => t.domain === target).length;
-      const have  = box.children.length;
-      $('.tally', slot).textContent = `${have}/${total}`;
-      if (have === total) slot.classList.add('is-full');
+    const names = Object.keys(o.gain)
+      .filter(k => o.gain[k] > 0)
+      .map(k => DOMAINS.find(d => d.id === k).name);
 
-      updateMeter();
-      say(`${theme} sits in ${domain.name}. ${domain.full}`, 'is-good');
+    const fb = $('#fb');
+    fb.innerHTML = names.length
+      ? `${o.fb} <b>+ ${names.join(' · ')}</b>`
+      : o.fb;
+    fb.classList.add('is-on');
 
-      if (placed === THEMES.length) finish();
-    } else {
-      // wrong — teach rather than punish
-      selected.classList.add('is-wrong');
-      setTimeout(() => selected && selected.classList.remove('is-wrong'), 420);
-      say(`Not quite. ${domain.name} is about: ${domain.blurb} Try another domain for "${theme}".`, 'is-bad');
-    }
+    paintMeters();
+    $('#nextBtn').disabled = false;
+    $('#nextBtn').focus();
   }
 
-  function updateMeter() {
-    const pct = (placed / THEMES.length) * 100;
-    fillEl.style.width = pct + '%';
-    countEl.textContent = `${placed} / ${THEMES.length}`;
+  function next() {
+    if (idx < SCENARIOS.length - 1) { idx++; render(); }
+    else finish();
   }
 
-  /* ---------- Win -------------------------------------------------------- */
+  /* ---------- result ---------- */
   function finish() {
-    winEl.classList.add('is-open');
-    say('All twelve packed. Every domain is full.', 'is-good');
-    if (!reduced) confetti();
-    winEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-  }
+    const ranked = DOMAINS
+      .map(d => ({ d, v: Math.max(0, score[d.id]) }))
+      .sort((a, b) => b.v - a.v);
 
-  function confetti() {
-    const colors = DOMAINS.map(d => d.color).concat(['#FFFFFF']);
-    const box = document.createElement('div');
-    box.className = 'confetti';
-    document.body.appendChild(box);
+    const top = ranked[0], low = ranked[ranked.length - 1];
+    const spread = top.v - low.v;
 
-    for (let i = 0; i < 90; i++) {
-      const p = document.createElement('i');
-      p.style.left = Math.random() * 100 + 'vw';
-      p.style.top = -20 - Math.random() * 120 + 'px';
-      p.style.background = colors[i % colors.length];
-      p.style.animationDuration = 2.4 + Math.random() * 2 + 's';
-      p.style.animationDelay = Math.random() * 0.6 + 's';
-      box.appendChild(p);
+    let headline, note;
+    if (spread <= 3) {
+      headline = 'Balanced across all five';
+      note = 'Your choices spread evenly across the domains. That balance is exactly what future readiness looks like in practice — no single strength carrying everything.';
+    } else {
+      headline = `You lean on ${top.d.name}`;
+      note = `${top.d.blurb} Your lightest domain was ${low.d.name} — not a weakness, just the one with the most room to grow. None of the five develops on its own.`;
     }
-    setTimeout(() => box.remove(), 5200);
+
+    sceneEl.innerHTML = `
+      <div class="scene-top">
+        <span class="scene-tag">Complete</span>
+        <span class="scene-step">${SCENARIOS.length} of ${SCENARIOS.length}</span>
+      </div>
+      <p class="scene-q">That\u2019s all eight. Your profile is on the right.</p>
+      <div class="scene-nav" style="margin-top:1.4rem">
+        <span class="scene-bar"><i style="width:100%"></i></span>
+        <button class="btn btn--outline btn--sm" id="againBtn">Play again</button>
+      </div>`;
+    $('#againBtn').addEventListener('click', () => { reset(); sceneEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' }); });
+
+    resultEl.innerHTML = `
+      <span class="badge">Your profile</span>
+      <h3>${headline}</h3>
+      <p>${note}</p>
+      <div class="dom-themes" style="margin-top:1.1rem">
+        ${ranked.map(r => `<span style="--c:${r.d.color}">${r.d.name} · ${r.v}</span>`).join('')}
+      </div>
+      <div class="result-actions">
+        <a class="btn btn--navy" data-form href="${SHARE_FORM_URL}" target="_blank" rel="noopener">Share your story</a>
+        <a class="btn btn--outline" href="#quiz">Try the quiz</a>
+      </div>`;
+    resultEl.classList.add('is-on');
+
+    confetti(70);
+    resultEl.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
   }
 
-  /* ---------- Hint + reset ----------------------------------------------- */
-  hintBtn.addEventListener('click', () => {
-    const chip = selected || $('.chip', tray);
-    if (!chip) { say('Nothing left to place \u2014 the backpack is full.', 'is-good'); return; }
-    pick(chip, true);
-    const d = byId(chip.dataset.domain);
-    say(`Hint for "${chip.dataset.theme}": look for the domain about ${d.blurb.charAt(0).toLowerCase() + d.blurb.slice(1)}`);
+  /* keyboard: A-D to pick */
+  document.addEventListener('keydown', e => {
+    if (answered) return;
+    const r = sceneEl.getBoundingClientRect();
+    if (r.top > window.innerHeight || r.bottom < 0) return;
+    const i = KEYS.indexOf(e.key.toUpperCase());
+    if (i > -1) {
+      const b = sceneEl.querySelector(`.choice[data-i="${i}"]`);
+      if (b) { e.preventDefault(); b.click(); }
+    }
   });
 
-  resetBtn.addEventListener('click', () => {
-    build();
-    tray.closest('.tray').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
-  });
-
-  build();
+  reset();
 })();
