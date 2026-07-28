@@ -33,7 +33,7 @@
     <a href="#why">Why it matters</a>
     <a href="#domains">Five domains</a>
     <a href="#practice">In practice</a>
-    <a href="#game">What would you do?</a>
+    <a href="#game">Play</a>
     <a href="#quiz">Quiz</a>
     <a href="#campaign">Campaign</a>
     <a href="#stories">Stories</a>
@@ -50,13 +50,15 @@
 <section class="hero">
   <div class="hero-dots" aria-hidden="true"></div>
   <div class="hero-float" aria-hidden="true" data-parallax>
-    <img src="assets/img/illus-1.png" alt="" data-depth="18">
-    <img src="assets/img/illus-2.png" alt="" data-depth="26">
-    <img src="assets/img/illus-5.png" alt="" data-depth="40">
-    <img src="assets/img/illus-3.png" alt="" data-depth="34">
+    <img src="assets/img/illus-5.png" alt="" data-depth="22">
+    <img src="assets/img/illus-3.png" alt="" data-depth="30">
+    <img src="assets/img/illus-4.png" alt="" data-depth="40">
+    <img src="assets/img/illus-7.png" alt="" data-depth="34">
   </div>
 
   <div class="hero-inner fade-seq">
+    <img class="hero-logo" src="assets/img/illus-2.png"
+         alt="Ready for school future — the Future Readiness campaign">
     <div class="hero-tag"><span class="dot"></span> Future Readiness by Mantra4Change</div>
     <h1 class="h-xl">What does it take to prepare children for the <span class="mark">future</span>?</h1>
     <p class="lede">Children today are growing up in a world that is changing faster than ever
@@ -64,7 +66,7 @@
       understanding what knowledge, experiences, and opportunities help them thrive throughout life.</p>
     <div class="hero-actions">
       <a class="btn btn--navy" href="#campaign">Share your story</a>
-      <a class="btn btn--sky" href="#game">What would you do?</a>
+      <a class="btn btn--sky" href="#game">Play the games</a>
       <a class="btn btn--outline" href="#domains">The five domains</a>
     </div>
   </div>
@@ -175,7 +177,7 @@
       </div>
     </div>
     <div class="practice-visual">
-      <img src="assets/img/illus-6.png" alt="Illustration of children learning together" loading="lazy">
+      <img src="assets/img/illus-6.png" alt="Illustration of a laptop, from the campaign artwork" loading="lazy">
     </div>
   </div>
 </section>
@@ -183,21 +185,62 @@
 <!-- ═══════════ GAME ═══════════ -->
 <section class="band band--s3" id="game">
   <div class="wrap reveal">
-    <p class="eyebrow">Play · 3 minutes</p>
-    <h2 class="h-lg">What would you do?</h2>
-    <p class="lede" style="margin-top:1.1rem">Eight situations you might actually recognise. There
-      are no trick answers and no marks out of ten — every choice builds a different part of you.
-      See which domains you lean on.</p>
+    <p class="eyebrow">Play</p>
+    <h2 class="h-lg">Two ways to test your future readiness</h2>
+    <p class="lede" style="margin-top:1.1rem">One sorts the pieces. One puts you in the situation.
+      Start wherever you like — both take about three minutes.</p>
 
-    <div class="game-shell">
-      <div>
-        <div class="scene" id="scene"></div>
-        <div class="result" id="result"></div>
+    <div class="tabs" role="tablist" aria-label="Choose a game">
+      <button class="tab" type="button" role="tab" id="tab-pack" data-mode="pack"
+              aria-selected="true" aria-controls="mode-pack">
+        <b>Pack the backpack</b><small>Sort themes into domains</small>
+      </button>
+      <button class="tab" type="button" role="tab" id="tab-scene" data-mode="scene"
+              aria-selected="false" aria-controls="mode-scene">
+        <b>What would you do?</b><small>Eight real situations</small>
+      </button>
+    </div>
+
+    <!-- MODE 1 — backpack -->
+    <div class="mode" id="mode-pack" role="tabpanel" aria-labelledby="tab-pack">
+      <div class="pack-head">
+        <div class="pack-stats">
+          <div class="pstat"><span class="plab">Score</span><span class="pval" id="packScore">0</span></div>
+          <div class="pstat"><span class="plab">Streak</span><span class="pval" id="packStreak">0</span></div>
+          <div class="pstat"><span class="plab">Packed</span><span class="pval" id="packCount">0 / 12</span></div>
+        </div>
+        <div class="pack-bar"><i id="packFill"></i></div>
       </div>
-      <div class="meters" id="meters">
-        <h3>Your readiness profile</h3>
-        <p class="sub">Updates with every choice.</p>
-        <div id="meterRows"></div>
+
+      <div class="pack-board">
+        <div class="tray">
+          <h3 class="h-sm">Your backpack</h3>
+          <p class="tray-hint">Tap one, then tap the domain it belongs to. Dragging works too.</p>
+          <div class="chips" id="chipTray"></div>
+          <p class="pack-msg" id="packMsg"></p>
+          <div class="pack-actions">
+            <button class="btn btn--outline btn--sm" id="packHint">Give me a hint</button>
+            <button class="btn btn--outline btn--sm" id="packNew">New round</button>
+          </div>
+        </div>
+        <div class="slots" id="slotList"></div>
+      </div>
+
+      <div class="result" id="packResult"></div>
+    </div>
+
+    <!-- MODE 2 — scenarios -->
+    <div class="mode" id="mode-scene" role="tabpanel" aria-labelledby="tab-scene" hidden>
+      <div class="game-shell">
+        <div>
+          <div class="scene" id="scene"></div>
+          <div class="result" id="result"></div>
+        </div>
+        <div class="meters" id="meters">
+          <h3>Your readiness profile</h3>
+          <p class="sub">Updates with every choice.</p>
+          <div id="meterRows"></div>
+        </div>
       </div>
     </div>
   </div>
