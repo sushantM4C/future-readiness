@@ -4,7 +4,7 @@
    ========================================================================== */
 
 /* 👉 REPLACE with the live Google Form link before launch */
-const SHARE_FORM_URL = 'https://forms.gle/3pfGg8tM3wnVAJq76';
+const SHARE_FORM_URL = 'https://forms.gle/REPLACE-WITH-YOUR-FORM-ID';
 
 /* The five domains ------------------------------------------------------- */
 const DOMAINS = [
